@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @main
-struct OCXGUIApp: App {
+struct OcxDeckApp: App {
     @StateObject private var monitor = OCXMonitor()
 
     init() {
@@ -13,7 +13,7 @@ struct OCXGUIApp: App {
         MenuBarExtra {
             OCXMenuView(monitor: monitor)
         } label: {
-            Label("OCX", systemImage: monitor.menuBarSymbol)
+            Label("OcxDeck", systemImage: monitor.menuBarSymbol)
         }
         .menuBarExtraStyle(.window)
     }
@@ -31,6 +31,9 @@ struct OCXMenuView: View {
             footer
         }
         .frame(width: 360)
+        .onAppear {
+            Task { await monitor.checkVersion() }
+        }
     }
 
     private var statusHeader: some View {
@@ -77,8 +80,17 @@ struct OCXMenuView: View {
             .controlSize(.large)
             .disabled(monitor.isBusy)
 
+            versionRow
+
             VStack(alignment: .leading, spacing: 8) {
-                Text("自动启动")
+                Text("OcxDeck")
+                    .font(.subheadline.weight(.semibold))
+
+                launchAtLoginRow
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("OpenCodex 自动启动")
                     .font(.subheadline.weight(.semibold))
 
                 AutoStartRow(
@@ -114,6 +126,83 @@ struct OCXMenuView: View {
             }
         }
         .padding(16)
+    }
+
+    private var versionRow: some View {
+        HStack(spacing: 11) {
+            Image(systemName: monitor.updateAvailable ? "arrow.down.circle.fill" : "shippingbox")
+                .font(.title3)
+                .foregroundStyle(monitor.updateAvailable ? Color.orange : Color.accentColor)
+                .frame(width: 24)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("OpenCodex 版本")
+                    .font(.subheadline.weight(.medium))
+                Text(monitor.versionStateText)
+                    .font(.caption)
+                    .foregroundStyle(monitor.updateAvailable ? Color.orange : Color.secondary)
+            }
+
+            Spacer()
+
+            if monitor.isCheckingVersion || monitor.isUpdatingOpenCodex {
+                ProgressView().controlSize(.small)
+            } else if monitor.updateAvailable {
+                Button("升级", action: monitor.updateOpenCodex)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+            }
+        }
+        .padding(11)
+        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private var launchAtLoginRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 11) {
+                Image(systemName: "menubar.rectangle")
+                    .font(.title3)
+                    .foregroundStyle(launchAtLoginColor)
+                    .frame(width: 24)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("登录时启动")
+                        .font(.subheadline.weight(.medium))
+                    Text(monitor.launchAtLoginState.displayText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+
+                if monitor.isChangingLaunchAtLogin {
+                    ProgressView().controlSize(.small)
+                }
+
+                Toggle(
+                    "登录时启动 OcxDeck",
+                    isOn: Binding(
+                        get: { monitor.launchAtLoginState.isOn },
+                        set: { monitor.setLaunchAtLogin($0) }
+                    )
+                )
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .disabled(!monitor.launchAtLoginState.canChange || monitor.isChangingLaunchAtLogin)
+                .accessibilityLabel("登录时启动 OcxDeck")
+            }
+
+        }
+        .padding(11)
+        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private var launchAtLoginColor: Color {
+        switch monitor.launchAtLoginState {
+        case .on: .green
+        case .off: .accentColor
+        case .unavailable: .red
+        }
     }
 
     private var footer: some View {

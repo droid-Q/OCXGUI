@@ -2,13 +2,13 @@
 import PackageDescription
 
 let package = Package(
-    name: "OCXGUI",
+    name: "OcxDeck",
     platforms: [.macOS(.v13)],
     products: [
-        .executable(name: "OCXGUI", targets: ["OCXGUI"])
+        .executable(name: "OcxDeck", targets: ["OcxDeck"])
     ],
     targets: [
-        .executableTarget(name: "OCXGUI"),
-        .testTarget(name: "OCXGUITests", dependencies: ["OCXGUI"])
+        .executableTarget(name: "OcxDeck"),
+        .testTarget(name: "OcxDeckTests", dependencies: ["OcxDeck"])
     ]
 )
